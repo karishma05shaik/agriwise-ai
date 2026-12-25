@@ -36,6 +36,25 @@ import type {
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
+// Load optional .env.local / .env variables for local development (never overrides shell env)
+for (const envFile of ['.env.local', '.env']) {
+  const fullPath = path.resolve(__dirname, envFile);
+  if (fs.existsSync(fullPath)) {
+    const content = fs.readFileSync(fullPath, 'utf-8');
+    for (const rawLine of content.split(/\r?\n/)) {
+      const line = rawLine.trim();
+      if (!line || line.startsWith('#')) continue;
+      const eq = line.indexOf('=');
+      if (eq <= 0) continue;
+      const key = line.slice(0, eq).trim();
+      const val = line.slice(eq + 1).trim().replace(/^["']|["']$/g, '');
+      if (key && process.env[key] === undefined) {
+        process.env[key] = val;
+      }
+    }
+  }
+}
+
 const PORT = Number(process.env.PORT) || 3000;
 const IS_PROD = process.env.NODE_ENV === 'production';
 
@@ -210,7 +229,7 @@ function getSystemStatus(): SystemConfigStatus {
       ? 'Hugging Face PlantVillage Model'
       : gemini
       ? 'Gemini Vision (PlantVillage-aligned)'
-      : 'Not configured (Demo sample available)',
+      : 'On-Device Visual Leaf Analyzer (HSV/ExG)',
     assistantProviderLabel: gemini
       ? 'Gemini AI Assistant (server-side)'
       : 'Rule-based fallback mode',
@@ -222,7 +241,7 @@ function getSystemStatus(): SystemConfigStatus {
 // ---------------------------------------------------------------------------
 const app = express();
 app.set('trust proxy', 1);
-app.use(express.json({ limit: '8mb' }));
+app.use(express.json({ limit: '10mb' }));
 
 // Security headers (no X-Frame-Options so AI Studio preview iframe works)
 app.use((_req, res, next) => {
@@ -592,7 +611,7 @@ app.post('/api/irrigation', rateLimit(40, 60_000), async (req: AuthedRequest, re
 });
 
 // ---------------------------------------------------------------------------
-// AI Crop Doctor Route (Real Vision / PlantVillage Classifier — never fabricates)
+// AI Crop Detector Route (Real Vision / PlantVillage Classifier — never fabricates)
 // ---------------------------------------------------------------------------
 app.post('/api/crop-analysis', rateLimit(15, 60_000), async (req: AuthedRequest, res) => {
   const parsed = cropAnalysisUploadSchema.safeParse(req.body);
@@ -646,6 +665,62 @@ app.post('/api/crop-analysis', rateLimit(15, 60_000), async (req: AuthedRequest,
   }
 
   res.status(201).json({ analysis: savedResult, saved: Boolean(user) });
+});
+
+app.post('/api/crop-analysis/save', requireAuth, (req: AuthedRequest, res) => {
+  const body = req.body as { analysis?: CropAnalysisResult };
+  const a = body?.analysis;
+  if (!a || typeof a.cropType !== 'string' || typeof a.diseaseName !== 'string') {
+    res.status(400).json({ error: 'Valid analysis record is required.' });
+    return;
+  }
+  const user = req.user!;
+  const compactImage =
+    typeof a.imageUrl === 'string' &&
+    a.imageUrl.length < 220_000 &&
+    /^data:image\/(jpeg|png|webp);base64,/i.test(a.imageUrl)
+      ? a.imageUrl
+      : null;
+  const record: CropAnalysisResult = {
+    id: typeof a.id === 'string' && a.id ? a.id : `ana-${Date.now()}`,
+    cropId: a.cropId ?? null,
+    cropType: a.cropType.slice(0, 50),
+    imageUrl: compactImage,
+    predictedClass: String(a.predictedClass ?? 'Unknown').slice(0, 120),
+    diseaseName: a.diseaseName.slice(0, 120),
+    isHealthy: Boolean(a.isHealthy),
+    confidence: typeof a.confidence === 'number' ? Math.max(0, Math.min(1, a.confidence)) : null,
+    status:
+      a.status === 'completed' || a.status === 'uncertain' || a.status === 'unsupported' || a.status === 'error'
+        ? a.status
+        : 'uncertain',
+    imageQualityNote: String(a.imageQualityNote ?? '').slice(0, 600),
+    symptoms: Array.isArray(a.symptoms) ? a.symptoms.slice(0, 8).map(String) : [],
+    recommendedActions: Array.isArray(a.recommendedActions) ? a.recommendedActions.slice(0, 8).map(String) : [],
+    preventionTips: Array.isArray(a.preventionTips) ? a.preventionTips.slice(0, 6).map(String) : [],
+    providerName: String(a.providerName ?? 'On-Device Visual Leaf Analyzer').slice(0, 100),
+    modelName: String(a.modelName ?? 'Local HSV/ExG Lesion Screening').slice(0, 120),
+    disclaimer: String(a.disclaimer ?? '').slice(0, 600),
+    isSampleDemo: Boolean(a.isSampleDemo),
+    createdAt: typeof a.createdAt === 'string' ? a.createdAt : new Date().toISOString(),
+  };
+
+  user.analyses.unshift(record);
+  const linkedCrop = record.cropId ? user.crops.find((c) => c.id === record.cropId) : undefined;
+  if (linkedCrop && record.status !== 'unsupported') {
+    linkedCrop.healthStatus = record.isHealthy ? 'healthy' : 'attention';
+  }
+  user.notifications.unshift({
+    id: `notif-${Date.now()}`,
+    category: 'disease',
+    severity: record.isHealthy ? 'info' : record.status === 'unsupported' ? 'info' : 'warning',
+    title: `Crop detection: ${record.diseaseName}`,
+    message: `${record.cropType} leaf analyzed (${record.confidence !== null ? Math.round(record.confidence * 100) + '% confidence' : 'review needed'}).`,
+    isRead: false,
+    createdAt: record.createdAt,
+  });
+  persistUsers();
+  res.status(201).json({ analysis: record, saved: true });
 });
 
 // ---------------------------------------------------------------------------

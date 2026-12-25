@@ -50,7 +50,7 @@ export function buildRuleBasedFallbackReply(
     const diseaseNote = ctx?.latestDisease
       ? `Your latest crop analysis noted **${ctx.latestDisease}**${ctx.latestDiseaseConfidence !== null && ctx.latestDiseaseConfidence !== undefined ? ` (${Math.round(ctx.latestDiseaseConfidence * 100)}% confidence)` : ''}.`
       : `No recent leaf analysis is saved yet for ${crop}.`;
-    return `${prefix}${diseaseNote}\n\nYellowing or spotted leaves can come from fungal/bacterial stress (such as early blight), uneven watering, high humidity, or nutrient imbalance.\n\nSafe next steps:\n• Remove severely affected lower leaves away from the field\n• Avoid overhead watering so leaves stay dry overnight\n• Upload a sharp daylight close-up in AI Crop Doctor if you haven't yet\n• Confirm with a local agricultural extension officer (KVK) before applying any treatment.\n\n(Note: Rule-based fallback guidance — no pesticide dosage is ever recommended without expert confirmation.)`;
+    return `${prefix}${diseaseNote}\n\nYellowing or spotted leaves can come from fungal/bacterial stress (such as early blight), uneven watering, high humidity, or nutrient imbalance.\n\nSafe next steps:\n• Remove severely affected lower leaves away from the field\n• Avoid overhead watering so leaves stay dry overnight\n• Upload a sharp daylight close-up in AI Crop Detector if you haven't yet\n• Confirm with a local agricultural extension officer (KVK) before applying any treatment.\n\n(Note: Rule-based fallback guidance — no pesticide dosage is ever recommended without expert confirmation.)`;
   }
 
   if (q.includes('reduce') || q.includes('save') || q.includes('unnecessary')) {

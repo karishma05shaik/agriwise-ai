@@ -3,7 +3,8 @@ import { Upload, AlertCircle, CheckCircle2, HelpCircle } from 'lucide-react';
 import type { CropAnalysisResult, CropRecord, SystemConfigStatus } from '../../types/index.js';
 import type { Translations } from '../../i18n/translations.js';
 import { ALLOWED_IMAGE_MIME_TYPES, MAX_IMAGE_SIZE_BYTES } from '../../lib/validations/schemas.js';
-import { CROP_DISEASE_DISCLAIMER, SUPPORTED_CROPS } from '../../lib/crop-disease/dataset.js';
+import { SUPPORTED_CROPS } from '../../lib/crop-disease/dataset.js';
+import { analyzeLeafLocally, type LocalLeafMetrics } from '../../lib/crop-disease/local-vision.js';
 import { APP_ASSETS } from '../../lib/assets.js';
 import { apiRequest } from '../../lib/api.js';
 import { Button, Card, EmptyState, FieldLabel, SafeImage, Select, formatShortDate } from '../ui/Primitives.js';
@@ -33,14 +34,13 @@ export function CropDoctorPage({
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [fileBase64, setFileBase64] = useState<string | null>(null);
   const [fileMime, setFileMime] = useState<'image/jpeg' | 'image/png' | 'image/webp'>('image/jpeg');
-  const [sampleKind, setSampleKind] = useState<'blight' | 'healthy' | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [activeResult, setActiveResult] = useState<CropAnalysisResult | null>(analyses[0] ?? null);
+  const [activeMetrics, setActiveMetrics] = useState<LocalLeafMetrics | null>(null);
 
   function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     setError('');
-    setSampleKind(null);
     const file = e.target.files?.[0];
     if (!file) return;
 
@@ -67,7 +67,6 @@ export function CropDoctorPage({
     setError('');
     const assetUrl = kind === 'blight' ? APP_ASSETS.sampleTomatoBlight : APP_ASSETS.sampleTomatoHealthy;
     setPreviewUrl(assetUrl);
-    setSampleKind(kind);
     setSelectedCropType('Tomato');
     try {
       const resp = await fetch(assetUrl);
@@ -75,7 +74,7 @@ export function CropDoctorPage({
       const reader = new FileReader();
       reader.onload = () => {
         setFileBase64(String(reader.result || ''));
-        setFileMime((blob.type === 'image/png' || blob.type === 'image/webp' ? blob.type : 'image/jpeg'));
+        setFileMime(blob.type === 'image/png' || blob.type === 'image/webp' ? blob.type : 'image/jpeg');
       };
       reader.readAsDataURL(blob);
     } catch {
@@ -86,73 +85,53 @@ export function CropDoctorPage({
   async function handleAnalyze() {
     setError('');
     if (!previewUrl) {
-      setError('Please upload a leaf image or select a sample reference image first.');
+      setError('Please upload a leaf image or select a sample leaf image first.');
       return;
     }
 
-    // If user is in Demo Mode and chose a bundled reference image while no live key is configured, show the honest sample reference clearly
     const hasLiveModel = Boolean(configStatus?.geminiConfigured || configStatus?.huggingFaceConfigured);
-    if (isDemo && sampleKind && !hasLiveModel) {
-      const simulated: CropAnalysisResult = {
-        id: `demo-sample-${Date.now()}`,
-        cropId: selectedCropId || null,
-        cropType: 'Tomato',
-        imageUrl: previewUrl,
-        predictedClass: sampleKind === 'blight' ? 'Tomato___Early_blight' : 'Tomato___healthy',
-        diseaseName: sampleKind === 'blight' ? 'Early Blight (Sample Demo)' : 'Healthy Foliage (Sample Demo)',
-        isHealthy: sampleKind === 'healthy',
-        confidence: sampleKind === 'blight' ? 0.87 : 0.94,
-        status: 'completed',
-        imageQualityNote: 'Simulated reference demonstration result — no live inference API key is configured on this server.',
-        symptoms:
-          sampleKind === 'blight'
-            ? [
-                'Dark brown spots with concentric target-like rings on older lower leaves',
-                'Yellowing halo surrounding individual lesions',
-              ]
-            : ['Uniform green leaf color with no visible lesions, spots, or curling'],
-        recommendedActions:
-          sampleKind === 'blight'
-            ? [
-                'Remove heavily affected lower leaves and dispose of them away from the field',
-                'Avoid overhead watering; water at the soil base during morning hours',
-                'Confirm with a local agricultural extension officer before applying any treatment',
-              ]
-            : ['Continue routine weekly scouting and base-level watering.'],
-        preventionTips: [
-          'Rotate solanaceous crops every 2–3 seasons',
-          'Keep mulch around the base to reduce soil splash onto foliage',
-        ],
-        providerName: 'Hackathon Demo Reference',
-        modelName: 'PlantVillage Sample (Simulated)',
-        disclaimer: CROP_DISEASE_DISCLAIMER,
-        isSampleDemo: true,
-        createdAt: new Date().toISOString(),
-      };
-      setActiveResult(simulated);
-      onAnalysisAdded(simulated);
-      return;
-    }
-
-    if (!fileBase64) {
-      setError('Image is still preparing. Please try again in a second.');
-      return;
-    }
-
     setLoading(true);
+
     try {
-      const res = await apiRequest<{ analysis: CropAnalysisResult }>('/api/crop-analysis', {
-        method: 'POST',
-        token,
-        body: JSON.stringify({
-          cropId: selectedCropId || null,
-          cropType: selectedCropType,
-          imageBase64: fileBase64,
-          mimeType: fileMime,
-        }),
-      });
-      setActiveResult(res.analysis);
-      onAnalysisAdded(res.analysis);
+      // Priority 1 & 2: Use configured server-side cloud AI model (Hugging Face or Gemini Vision)
+      if (hasLiveModel && fileBase64) {
+        const res = await apiRequest<{ analysis: CropAnalysisResult }>('/api/crop-analysis', {
+          method: 'POST',
+          token,
+          body: JSON.stringify({
+            cropId: selectedCropId || null,
+            cropType: selectedCropType,
+            imageBase64: fileBase64,
+            mimeType: fileMime,
+          }),
+        });
+        setActiveResult(res.analysis);
+        setActiveMetrics(null);
+        onAnalysisAdded(res.analysis);
+        return;
+      }
+
+      // Priority 3: Real on-device computer-vision leaf analyzer (Canvas HSV / Excess-Green)
+      const local = await analyzeLeafLocally(fileBase64 || previewUrl, selectedCropType, selectedCropId || null);
+      const { localMetrics, ...resultRecord } = local;
+
+      let savedRecord: CropAnalysisResult = resultRecord;
+      if (token && !isDemo) {
+        try {
+          const saved = await apiRequest<{ analysis: CropAnalysisResult }>('/api/crop-analysis/save', {
+            method: 'POST',
+            token,
+            body: JSON.stringify({ analysis: resultRecord }),
+          });
+          savedRecord = { ...saved.analysis, imageUrl: resultRecord.imageUrl };
+        } catch {
+          // Keep local result visible even if saving history fails transiently
+        }
+      }
+
+      setActiveResult(savedRecord);
+      setActiveMetrics(localMetrics);
+      onAnalysisAdded(savedRecord);
     } catch (err) {
       setError(err instanceof Error ? err.message : t.common.errorGeneric);
     } finally {
@@ -169,9 +148,14 @@ export function CropDoctorPage({
           </h1>
           <p className="mt-1 text-sm text-[#506658]">{t.cropDoctor.subtitle}</p>
         </div>
-        <p className="text-xs text-[#546A5C]">
-          Model: <span className="font-medium text-[#111F16]">{configStatus?.diseaseModelLabel ?? 'Checking configuration…'}</span>
-        </p>
+        <div className="text-xs text-[#546A5C] sm:text-right">
+          <p>
+            Engine:{' '}
+            <span className="font-medium text-[#111F16]">
+              {configStatus?.diseaseModelLabel ?? 'On-Device Visual Leaf Analyzer (HSV/ExG)'}
+            </span>
+          </p>
+        </div>
       </div>
 
       <div className="grid lg:grid-cols-12 gap-6 items-start">
@@ -332,6 +316,8 @@ export function CropDoctorPage({
                           className={`h-full rounded-full ${
                             activeResult.isHealthy
                               ? 'bg-[#147A4C]'
+                              : activeResult.status === 'unsupported'
+                              ? 'bg-[#DC2626]'
                               : activeResult.confidence < 0.55
                               ? 'bg-[#D97706]'
                               : 'bg-[#B45309]'
@@ -351,7 +337,42 @@ export function CropDoctorPage({
                 </div>
               </div>
 
-              <div className="grid sm:grid-cols-2 gap-5 pt-4 border-t border-[#E5ECE7]">
+              {activeMetrics && (
+                <dl className="grid grid-cols-2 sm:grid-cols-5 gap-3 py-3.5 border-y border-[#E5ECE7] text-xs">
+                  <div>
+                    <dt className="text-[#5E7466]">Healthy Green</dt>
+                    <dd className="mt-0.5 font-mono text-sm font-semibold text-[#147A4C] tabular-nums">
+                      {activeMetrics.healthyGreenPct}%
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-[#5E7466]">Yellowing</dt>
+                    <dd className="mt-0.5 font-mono text-sm font-semibold text-[#B45309] tabular-nums">
+                      {activeMetrics.yellowingPct}%
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-[#5E7466]">Brown / Lesion</dt>
+                    <dd className="mt-0.5 font-mono text-sm font-semibold text-[#9A3412] tabular-nums">
+                      {activeMetrics.brownLesionPct}%
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-[#5E7466]">Spot Clusters</dt>
+                    <dd className="mt-0.5 font-mono text-sm font-semibold text-[#111F16] tabular-nums">
+                      {activeMetrics.lesionClusters}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-[#5E7466]">Clarity</dt>
+                    <dd className="mt-0.5 font-mono text-sm font-semibold text-[#111F16] tabular-nums">
+                      {activeMetrics.sharpnessScore}/100
+                    </dd>
+                  </div>
+                </dl>
+              )}
+
+              <div className="grid sm:grid-cols-2 gap-5 pt-2 border-t border-[#E5ECE7]">
                 <div>
                   <h4 className="text-sm font-semibold text-[#0F3A26] mb-2">
                     {t.cropDoctor.symptomsHeading}
@@ -394,7 +415,7 @@ export function CropDoctorPage({
           ) : (
             <EmptyState
               title="No leaf analysis selected"
-              description="Upload a clear daylight photograph of a crop leaf on the left to screen for PlantVillage-aligned disease symptoms."
+              description="Upload a clear daylight photograph of a crop leaf on the left to analyze foliage health, yellowing, and lesion patterns."
             />
           )}
         </Card>
@@ -433,7 +454,10 @@ export function CropDoctorPage({
                     <td className="py-3 text-right">
                       <button
                         type="button"
-                        onClick={() => setActiveResult(row)}
+                        onClick={() => {
+                          setActiveResult(row);
+                          setActiveMetrics(null);
+                        }}
                         className="text-xs font-medium text-[#147A4C] hover:underline cursor-pointer"
                       >
                         View

@@ -113,7 +113,7 @@ export function DashboardPage({
         <div className="relative z-10 w-full p-6 sm:p-8 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div>
             <p className="text-xs font-medium text-[#B7E4C7]">
-              {todayFormatted} · {profile.farmLocation}
+              {todayFormatted} · {profile.farmLocation} · NAYASA HackFest ’26
               {profile.isDemo ? ` · ${t.common.simulatedData}` : ''}
             </p>
             <h1 className="mt-1.5 font-display text-2xl sm:text-3xl font-bold tracking-tight text-white">

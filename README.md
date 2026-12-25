@@ -14,7 +14,7 @@ AGRIWISE AI is an integrated full-stack smart agriculture decision-support web a
    - One-click **Hackathon Demo Mode** letting judges immediately toggle between **Scenario A (Dry Forecast)** and **Scenario B (Rain Expected)** to watch the live decision engine adapt.
 2. **Farmer Dashboard**
    - Personalized greeting, farm location, KPI summary strip, live weather card, active alerts, soil moisture chart, quick actions, and **Today's Unified Farming Action Plan** with full input provenance (observed vs forecast vs estimate vs missing inputs).
-3. **AI Crop Doctor**
+3. **AI Crop Detector**
    - JPEG, PNG, and WebP upload with client & server validation (type, size ≤ 5 MB, magic-byte verification).
    - Modular server-side classification adapter supporting **Hugging Face PlantVillage Inference API** and **Google Gemini Vision (`gemini-helium`)**.
    - Transparent uncertainty handling, PlantVillage-aligned symptom dataset, safe non-chemical next steps, disclaimer, and history table.
@@ -61,7 +61,7 @@ PORT=3000
 NODE_ENV=development
 SESSION_SECRET=
 
-# Primary Server-Side AI Provider (Crop Doctor vision + Farming Assistant)
+# Primary Server-Side AI Provider (Crop Detector vision + Farming Assistant)
 GEMINI_API_KEY=
 
 # Optional Secondary PlantVillage Model Adapter

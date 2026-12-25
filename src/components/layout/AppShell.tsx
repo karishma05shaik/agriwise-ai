@@ -263,6 +263,10 @@ export function AppShell({
         <main className="flex-1 w-full max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-8">
           {children}
         </main>
+
+        <footer className="border-t border-[#DCE5DE] bg-white/70 px-4 sm:px-6 lg:px-8 py-3.5 text-center text-xs text-[#5B7063]">
+          {t.brandName} · NAYASA HackFest ’26 · PS 03 Smart Agriculture
+        </footer>
       </div>
     </div>
   );

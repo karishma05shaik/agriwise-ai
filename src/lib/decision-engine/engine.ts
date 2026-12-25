@@ -84,7 +84,7 @@ export function generateUnifiedActionPlan(input: UnifiedEngineInput): ActionPlan
       dataNotes.push('The referenced leaf screening is an example demonstration record.');
     }
   } else {
-    missingInputs.push('Recent crop leaf image analysis (upload a clear leaf photo in AI Crop Doctor)');
+    missingInputs.push('Recent crop leaf image analysis (upload a clear leaf photo in AI Crop Detector)');
   }
 
   // 1. Evaluate or reuse Irrigation Assessment consistently (avoid contradictions!)
@@ -167,7 +167,7 @@ export function generateUnifiedActionPlan(input: UnifiedEngineInput): ActionPlan
       priority: 'medium',
       category: 'monitoring',
       title: 'Upload a current leaf photo for screening',
-      action: 'Capture a well-lit close-up of a typical leaf (including any spots) in AI Crop Doctor.',
+      action: 'Capture a well-lit close-up of a typical leaf (including any spots) in AI Crop Detector.',
       rationale: 'No recent crop health analysis is linked to this plan yet.',
       basis: 'advisory',
     });

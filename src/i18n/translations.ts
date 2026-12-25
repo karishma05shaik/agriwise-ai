@@ -142,7 +142,7 @@ export const TRANSLATIONS: Record<LanguageCode, Translations> = {
     brandTagline: 'Empowering Farmers with Intelligence. Growing a Smarter Tomorrow.',
     nav: {
       dashboard: 'Dashboard',
-      cropDoctor: 'Crop Doctor',
+      cropDoctor: 'Crop Detector',
       irrigation: 'Smart Irrigation',
       weather: 'Weather',
       assistant: 'AI Assistant',
@@ -221,7 +221,7 @@ export const TRANSLATIONS: Record<LanguageCode, Translations> = {
       missingInputs: 'Missing Inputs',
     },
     cropDoctor: {
-      title: 'AI Crop Doctor',
+      title: 'AI Crop Detector',
       subtitle: 'Upload a clear crop leaf photograph for PlantVillage-aligned visual disease screening.',
       uploadTitle: 'Upload leaf image',
       uploadHint: 'JPEG, PNG, or WebP · Max 5 MB · Bright daylight close-up works best',
@@ -278,7 +278,7 @@ export const TRANSLATIONS: Record<LanguageCode, Translations> = {
     brandTagline: 'రైతులకు తెలివైన మార్గదర్శనం. మెరుగైన భవిష్యత్తుకు సాగు.',
     nav: {
       dashboard: 'డ్యాష్‌బోర్డ్',
-      cropDoctor: 'పంట వైద్యుడు',
+      cropDoctor: 'పంట గుర్తింపు',
       irrigation: 'నీటిపారుదల',
       weather: 'వాతావరణం',
       assistant: 'AI సహాయకుడు',
@@ -356,7 +356,7 @@ export const TRANSLATIONS: Record<LanguageCode, Translations> = {
       missingInputs: 'లేని వివరాలు',
     },
     cropDoctor: {
-      title: 'AI పంట వైద్యుడు',
+      title: 'AI పంట గుర్తింపు',
       subtitle: 'వ్యాధి లక్షణాలను గుర్తించేందుకు స్పష్టమైన ఆకు ఫోటోను అప్‌లోడ్ చేయండి.',
       uploadTitle: 'ఆకు చిత్రాన్ని అప్‌లోడ్ చేయండి',
       uploadHint: 'JPEG, PNG లేదా WebP · గరిష్టంగా 5 MB',
@@ -413,7 +413,7 @@ export const TRANSLATIONS: Record<LanguageCode, Translations> = {
     brandTagline: 'किसानों को ज्ञान की शक्ति। एक स्मार्ट कल की खेती।',
     nav: {
       dashboard: 'डैशबोर्ड',
-      cropDoctor: 'फसल डॉक्टर',
+      cropDoctor: 'फसल पहचानकर्ता',
       irrigation: 'स्मार्ट सिंचाई',
       weather: 'मौसम',
       assistant: 'AI सहायक',
@@ -491,7 +491,7 @@ export const TRANSLATIONS: Record<LanguageCode, Translations> = {
       missingInputs: 'अनुपलब्ध इनपुट',
     },
     cropDoctor: {
-      title: 'AI फसल डॉक्टर',
+      title: 'AI फसल पहचानकर्ता',
       subtitle: 'रोग लक्षण जांचने के लिए स्पष्ट पत्ती फोटो अपलोड करें।',
       uploadTitle: 'पत्ती की छवि अपलोड करें',
       uploadHint: 'JPEG, PNG या WebP · अधिकतम 5 MB',

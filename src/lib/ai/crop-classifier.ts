@@ -147,7 +147,7 @@ export async function classifyCropLeaf(
       ok: false,
       configured: false,
       error:
-        'No live crop disease inference provider is currently configured on this server. Set GEMINI_API_KEY (or HF_PLANTVILLAGE_MODEL_URL and HF_API_TOKEN) in your server environment. You can also explore Hackathon Demo Mode to inspect the sample reference screening workflow.',
+        'Live leaf image detection requires a connected AI key. Please add your Gemini API key in Settings > Secrets and try again, or use the Sample Leaf buttons to preview the reference screening workflow.',
     };
   }
 

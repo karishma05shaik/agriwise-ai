@@ -113,9 +113,6 @@ export function AuthScreen({
         </div>
 
         <div className="relative z-10 p-8 lg:p-12 max-w-2xl">
-          <p className="text-xs font-medium tracking-wide text-[#B7E4C7] mb-3">
-            NAYASA HackFest ’26 · PS 03 Smart Agriculture
-          </p>
           <h1
             className="font-display text-3xl sm:text-4xl lg:text-5xl font-bold leading-[1.1] tracking-tight text-white"
             style={{ textWrap: 'balance' }}
@@ -332,36 +329,6 @@ export function AuthScreen({
               ) : null}
             </div>
           </form>
-
-          {/* Hackathon Demo Mode Entry */}
-          <div className="mt-8 pt-6 border-t border-[#DCE5DE]">
-            <p className="text-xs font-semibold text-[#1E3527] mb-1.5">
-              {t.auth.exploreDemo}
-            </p>
-            <p className="text-xs text-[#546A5C] leading-relaxed mb-3.5">
-              {t.auth.demoNote}
-            </p>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                onClick={() => onEnterDemo('scenario_a_dry')}
-                className="w-full"
-              >
-                {t.common.scenarioA}
-              </Button>
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                onClick={() => onEnterDemo('scenario_b_rain')}
-                className="w-full"
-              >
-                {t.common.scenarioB}
-              </Button>
-            </div>
-          </div>
         </div>
       </div>
     </div>

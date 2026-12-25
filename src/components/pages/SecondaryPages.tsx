@@ -151,7 +151,7 @@ export function HistoryPage({
               </table>
             </div>
           ) : (
-            <EmptyState title="No leaf analyses yet" description="Upload a crop leaf photograph in AI Crop Doctor." />
+            <EmptyState title="No leaf analyses yet" description="Upload a crop leaf photograph in AI Crop Detector." />
           )}
         </Card>
       )}
