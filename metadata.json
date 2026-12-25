@@ -1,5 +1,6 @@
 {
-  "name": "agriwise-ai",
-  "description": "AI-powered Intelligent Farming Decision Support System",
-  "requestFramePermissions": []
+  "name": "AGRIWISE AI",
+  "description": "Empowering Farmers with Intelligence. An AI-powered Intelligent Farming Decision Support System combining leaf disease screening, smart irrigation prediction, live Open-Meteo weather intelligence, and a unified daily farming action plan.",
+  "requestFramePermissions": ["geolocation"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }
